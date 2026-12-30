@@ -3,7 +3,7 @@ import ScrollReveal from './ScrollReveal.jsx';
 
 export default function RedesSociales() {
   return (
-    <section id="delivery" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
+    <div className="mt-12 border-t border-stone-200 pt-12">
       <ScrollReveal>
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
           <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-black uppercase tracking-wider border border-red-200">
@@ -72,6 +72,6 @@ export default function RedesSociales() {
           </div>
         </div>
       </ScrollReveal>
-    </section>
+    </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   MessageCircle,
   MapPin,
   Store,
+  Menu,
   Key,
   ClipboardList,
   CheckSquare,
@@ -30,8 +31,8 @@ import Inicio from './components/Inicio.jsx';
 import QuienesSomos from './components/QuienesSomos.jsx';
 import NuestrosCortes from './components/NuestrosCortes.jsx';
 import Abastecimiento from './components/Abastecimiento.jsx';
+import OfertasDelDia from './components/OfertasDelDia.jsx';
 import Contacto from './components/Contacto.jsx';
-import RedesSociales from './components/RedesSociales.jsx';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -1755,6 +1756,8 @@ function LandingHomeView({
   fbUser,
   showToast
 }) {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
   const handleContactSubmit = async (contactForm) => {
     if (!contactForm.fullName.trim() || !contactForm.phone.trim() || !contactForm.message.trim()) {
       showToast('Completá los campos obligatorios (*) para enviar tu consulta.');
@@ -1828,6 +1831,9 @@ function LandingHomeView({
             <a href="#inicio" className="hover:text-red-600 transition-colors">
               Inicio
             </a>
+            <a href="#ofertas-del-dia" className="hover:text-red-600 transition-colors">
+              Ofertas del día
+            </a>
             <a href="#quienes-somos" className="hover:text-red-600 transition-colors">
               Quiénes somos
             </a>
@@ -1835,9 +1841,6 @@ function LandingHomeView({
               Nuestros cortes
             </a>
             <a href="#abastecimiento" className="hover:text-red-600 transition-colors">
-              Abastecimiento
-            </a>
-            <a href="#delivery" className="hover:text-red-600 transition-colors">
               Delivery
             </a>
             <a href="#contacto" className="hover:text-red-600 transition-colors">
@@ -1848,25 +1851,67 @@ function LandingHomeView({
           <div className="flex items-center gap-2 sm:gap-3">
             <button
               type="button"
-              onClick={() => onEnterStore('Todas')}
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                onEnterStore('Todas');
+              }}
               className="px-4 sm:px-6 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-black shadow-md hover:shadow-lg transition-all flex items-center gap-2"
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>Comprar Online</span>
+              <span className="hidden sm:inline">Comprar Online</span>
+              <span className="sm:hidden">Comprar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((isOpen) => !isOpen)}
+              aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
+              className="lg:hidden p-2.5 rounded-full border border-stone-200 text-stone-800 hover:bg-stone-100 transition-colors"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+        <nav
+          id="mobile-navigation"
+          aria-label="Navegación principal móvil"
+          className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:hidden border-t border-stone-200 bg-white`}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-col text-sm font-extrabold text-stone-700">
+            {[
+              ['#inicio', 'Inicio'],
+              ['#ofertas-del-dia', 'Ofertas del día'],
+              ['#quienes-somos', 'Quiénes somos'],
+              ['#nuestros-cortes', 'Nuestros cortes'],
+              ['#abastecimiento', 'Delivery'],
+              ['#contacto', 'Contacto']
+            ].map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-3 hover:bg-stone-100 hover:text-red-600 transition-colors"
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        </nav>
       </header>
 
       <Inicio onEnterStore={onEnterStore} />
+
+      <OfertasDelDia
+        products={MEAT_PRODUCTS.filter((product) => product.isDailyOffer)}
+        onEnterStore={onEnterStore}
+      />
 
       <QuienesSomos onEnterStore={onEnterStore} />
 
       <NuestrosCortes onEnterStore={onEnterStore} />
 
       <Abastecimiento onEnterStore={onEnterStore} />
-
-      <RedesSociales />
 
       <Contacto onSubmitContact={handleContactSubmit} />
 
@@ -1903,7 +1948,7 @@ function LandingHomeView({
               </li>
               <li>
                 <a href="#abastecimiento" className="hover:text-white transition-colors">
-                  Abastecimiento
+                  Delivery
                 </a>
               </li>
               <li>

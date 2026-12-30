@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import ScrollReveal from './ScrollReveal.jsx';
+import storeImage from '../assets/images/1.jpg';
+import logoImage from '../assets/images/2.jpg';
+import qualityImage from '../assets/images/3.jpg';
+import deliveryImage from '../assets/images/4.jpg';
 
 export default function Inicio({ onEnterStore }) {
   const [heroSlide, setHeroSlide] = useState(0);
@@ -10,24 +14,28 @@ export default function Inicio({ onEnterStore }) {
       title: 'La mejor calidad y el mejor precio en cortes de vaca y bolsones.',
       subtitle:
         'Abastecimiento directo desde Cabaña San Ignacio para tu hogar, parrilla o comercio gastronómico con cadena de frío garantizada.',
-      image:
-        'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1600&q=80'
+      image: storeImage
     },
     {
-      badge: 'Compra Directa por Kg',
-      title: 'Cortes seleccionados de novillo y ternera directo a tu puerta.',
+      badge: 'Cabaña San Ignacio',
+      title: 'Carne de calidad para tu mesa.',
       subtitle:
-        'Entrá directo a nuestra tienda online, escribí cuántos kg necesitás y coordiná tu pedido por WhatsApp.',
-      image:
-        'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1600&q=80'
+        'Elegí tus cortes y bolsones favoritos con atención directa y precios de cabaña.',
+      image: logoImage
     },
     {
-      badge: 'Precios Especiales por Volumen',
-      title: 'Abastecimiento integral para parrillas, restaurantes y carnicerías.',
+      badge: 'Compra bien, precio y calidad',
+      title: 'Cortes seleccionados para disfrutar en familia.',
       subtitle:
-        'Accedé sin registro a nuestra lista de precios por kilogramo y armá tu pedido al instante.',
-      image:
-        'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=1600&q=80'
+        'Encontrá opciones para todos los días, la parrilla y tu comercio.',
+      image: qualityImage
+    },
+    {
+      badge: 'Delivery propio',
+      title: 'Tu pedido llega directo a tu puerta.',
+      subtitle:
+        'Coordiná tu compra con nuestro equipo y recibila con la calidad de Cabaña San Ignacio.',
+      image: deliveryImage
     }
   ];
   useEffect(() => {
@@ -49,8 +57,14 @@ export default function Inicio({ onEnterStore }) {
           >
             <img
               src={slide.image}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover object-center scale-110 blur-2xl opacity-40"
+            />
+            <img
+              src={slide.image}
               alt={slide.title}
-              className="w-full h-full object-cover object-center scale-105"
+              className="relative w-full h-full object-contain object-center"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-950/65 to-stone-950/30" />
 

@@ -1,5 +1,6 @@
 import { Check, Store } from 'lucide-react';
 import ScrollReveal from './ScrollReveal.jsx';
+import RedesSociales from './RedesSociales.jsx';
 
 export default function Abastecimiento({ onEnterStore }) {
   const wholesaleSegments = [
@@ -29,7 +30,7 @@ export default function Abastecimiento({ onEnterStore }) {
               </div>
 
               <h2 className="text-3xl sm:text-4xl font-black leading-tight">
-                Abastecimiento y Pedidos por Kilo
+                Delivery
               </h2>
               <p className="text-sm sm:text-base text-stone-300 leading-relaxed">
                 <strong>Cabaña San Ignacio</strong> te permite comprar todos los cortes vacunos y bolsones al mejor precio directo, escribiendo cuántos kg necesitás y coordinando la entrega en la puerta de tu local, comercio o domicilio.
@@ -76,6 +77,7 @@ export default function Abastecimiento({ onEnterStore }) {
             </div>
           </div>
         </ScrollReveal>
+        <RedesSociales />
       </section>
     </>
   );
