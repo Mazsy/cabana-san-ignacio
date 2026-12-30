@@ -152,7 +152,7 @@ export default function Inicio({ onEnterStore }) {
                   Cortes de Vaca Premium
                 </h3>
                 <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Ofrecemos cortes de carne vacuna con calidad 100% verificada, maduración controlada y envasado al vacío.
+                  Ofrecemos cortes de carne vacuna con calidad 100% verificada, maduración controlada.
                 </p>
                 <button
                   type="button"

@@ -217,7 +217,7 @@ const MEAT_PRODUCTS = [
     id: 'par-2',
     name: 'Vacío Fino de Novillo',
     category: 'Cortes para Parrilla / Asado',
-    origin: 'Ternera / Novillito • Envasado al vacío',
+    origin: 'Ternera / Novillito • Corte parejo y limpio',
     pricePerKg: 11200,
     offerPricePerKg: 9600,
     wholesalePricePerKg: 8300,
