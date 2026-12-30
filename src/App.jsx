@@ -70,7 +70,7 @@ const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'cabana-san-ignacio';
 
-const WHATSAPP_NUMBER = '5493512601310';
+const WHATSAPP_NUMBER = '5493516631915';
 const FACEBOOK_URL = 'https://www.facebook.com/carnessanignacio/';
 const INSTAGRAM_URL = 'https://www.instagram.com/carnessanignacio/?hl=en';
 const ADMIN_SECRET_KEY = 'SANIGNACIO2026';
