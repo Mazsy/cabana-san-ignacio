@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import ScrollReveal from './ScrollReveal.jsx';
 import storeImage from '../assets/images/1.jpg';
-import logoImage from '../assets/images/2.jpg';
+import deliveryAreaImage from '../assets/images/2.jpeg';
 import qualityImage from '../assets/images/3.jpg';
 import deliveryImage from '../assets/images/4.jpg';
+import weekendDeliveryImage from '../assets/images/5.jpeg';
 
 export default function Inicio({ onEnterStore }) {
   const [heroSlide, setHeroSlide] = useState(0);
@@ -17,11 +18,11 @@ export default function Inicio({ onEnterStore }) {
       image: storeImage
     },
     {
-      badge: 'Cabaña San Ignacio',
-      title: 'Carne de calidad para tu mesa.',
+      badge: 'Delivery en tu zona',
+      title: 'Hoy repartimos en tu zona.',
       subtitle:
-        'Elegí tus cortes y bolsones favoritos con atención directa y precios de cabaña.',
-      image: logoImage
+        'Hacé tu pedido y coordiná la entrega con Cabaña San Ignacio.',
+      image: deliveryAreaImage
     },
     {
       badge: 'Compra bien, precio y calidad',
@@ -36,6 +37,13 @@ export default function Inicio({ onEnterStore }) {
       subtitle:
         'Coordiná tu compra con nuestro equipo y recibila con la calidad de Cabaña San Ignacio.',
       image: deliveryImage
+    },
+    {
+      badge: 'Delivery de fin de semana',
+      title: 'El finde merece algo rico.',
+      subtitle:
+        'Hacé tu pedido de cortes y bolsones: te lo llevamos a domicilio.',
+      image: weekendDeliveryImage
     }
   ];
   useEffect(() => {
