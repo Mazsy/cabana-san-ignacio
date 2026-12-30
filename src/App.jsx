@@ -14,27 +14,24 @@ import {
   Eye,
   ZoomIn,
   Truck,
-  Scale,
   Award,
-  User,
-  LogOut,
-  Tag,
   AlertCircle,
   MessageCircle,
-  Copy,
-  Wallet,
   MapPin,
   Store,
   Key,
-  Users,
   ClipboardList,
   CheckSquare,
   Phone,
-  Clock,
-  Send,
   ArrowRight,
   Home
 } from 'lucide-react';
+import Inicio from './components/Inicio.jsx';
+import QuienesSomos from './components/QuienesSomos.jsx';
+import NuestrosCortes from './components/NuestrosCortes.jsx';
+import Abastecimiento from './components/Abastecimiento.jsx';
+import Contacto from './components/Contacto.jsx';
+import RedesSociales from './components/RedesSociales.jsx';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -46,7 +43,6 @@ import {
   getFirestore,
   collection,
   addDoc,
-  setDoc,
   doc,
   onSnapshot,
   updateDoc
@@ -73,8 +69,6 @@ const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'cabana-san-ignacio';
 
-const MP_ALIAS = 'CABANA.SANIGNACIO.MP';
-const MP_TITULAR = 'Cabaña San Ignacio S.R.L.';
 const WHATSAPP_NUMBER = '5493512601310';
 const FACEBOOK_URL = 'https://www.facebook.com/carnessanignacio/';
 const INSTAGRAM_URL = 'https://www.instagram.com/carnessanignacio/?hl=en';
@@ -460,14 +454,8 @@ function formatCurrency(amount) {
   }).format(amount || 0);
 }
 
-function getEffectivePricePerKg(product, currentUser) {
-  if (currentUser?.accountType === 'mayorista') {
-    return product.wholesalePricePerKg;
-  }
-  if (currentUser && product.isDailyOffer) {
-    return product.offerPricePerKg;
-  }
-  return product.pricePerKg;
+function getEffectivePricePerKg(product) {
+  return product.wholesalePricePerKg;
 }
 
 // ============================================================================
@@ -626,33 +614,28 @@ function CabanaLogo({ compact = false }) {
 }
 
 // ============================================================================
-// COMPONENTE TARJETA DE PRODUCTO CON GALERÍA Y SELECTOR DE PESO / KG MAYORISTA
+// COMPONENTE TARJETA DE PRODUCTO CON GALERÍA E INPUT DIRECTO DE KG
 // ============================================================================
 function ProductCard({
   product,
-  currentUser,
   isFavorite,
   onToggleFavorite,
   onAddToCart,
   onOpenGallery
 }) {
   const [photoIdx, setPhotoIdx] = useState(0);
-  const [selectedWeight, setSelectedWeight] = useState(product.weights[0]);
-  const [wholesaleKgInput, setWholesaleKgInput] = useState('10');
+  const [wholesaleKgInput, setWholesaleKgInput] = useState(
+    product.isPack ? '1' : '10'
+  );
 
-  const isWholesale = currentUser?.accountType === 'mayorista';
-  const effectiveUnitPrice = getEffectivePricePerKg(product, currentUser);
+  const effectiveUnitPrice = getEffectivePricePerKg(product);
   const hasDiscount = effectiveUnitPrice < product.pricePerKg;
 
-  const parsedWholesaleKg = Math.max(1, parseFloat(wholesaleKgInput) || 1);
-  const displayWeight = isWholesale
-    ? {
-        label: product.isPack
-          ? `${parsedWholesaleKg} Bolsón(es)`
-          : `${parsedWholesaleKg} kg`,
-        multiplier: parsedWholesaleKg
-      }
-    : selectedWeight;
+  const parsedKg = Math.max(0.5, parseFloat(wholesaleKgInput) || 1);
+  const displayWeight = {
+    label: product.isPack ? `${parsedKg} Bolsón(es)` : `${parsedKg} kg`,
+    multiplier: parsedKg
+  };
 
   const finalItemPrice = effectiveUnitPrice * displayWeight.multiplier;
 
@@ -734,7 +717,7 @@ function ProductCard({
         )}
       </div>
 
-      {/* Información y selector */}
+      {/* Información e input directo de kg */}
       <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
         <div>
           <span className="text-[11px] font-bold text-stone-500 block">
@@ -751,53 +734,31 @@ function ProductCard({
           </p>
         </div>
 
-        {/* Selector de presentación o input de kg para Mayorista */}
+        {/* Input de kg / bolsones */}
         <div className="space-y-2.5 pt-2 border-t border-stone-100">
-          {isWholesale ? (
-            <div className="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
-              <label className="text-[11px] font-extrabold text-sky-950 flex items-center justify-between mb-1">
-                <span>
-                  {product.isPack
-                    ? 'Cantidad de bolsones:'
-                    : 'Escribí cuántos kg querés:'}
-                </span>
-                <span className="text-sky-700">Lista Mayorista</span>
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="1"
-                  step="0.5"
-                  value={wholesaleKgInput}
-                  onChange={(e) => setWholesaleKgInput(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-sm font-black text-stone-900 focus:outline-none focus:border-sky-600"
-                />
-                <span className="text-xs font-extrabold text-sky-900">
-                  {product.isPack ? 'un.' : 'kg'}
-                </span>
-              </div>
+          <div className="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <label className="text-[11px] font-extrabold text-sky-950 flex items-center justify-between mb-1">
+              <span>
+                {product.isPack
+                  ? 'Cantidad de bolsones:'
+                  : 'Escribí cuántos kg querés:'}
+              </span>
+              <span className="text-sky-700">Lista Mayorista</span>
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="number"
+                min={product.isPack ? '1' : '0.5'}
+                step={product.isPack ? '1' : '0.5'}
+                value={wholesaleKgInput}
+                onChange={(e) => setWholesaleKgInput(e.target.value)}
+                className="w-full px-3 py-1.5 rounded-lg bg-white border border-sky-300 text-sm font-black text-stone-900 focus:outline-none focus:border-sky-600"
+              />
+              <span className="text-xs font-extrabold text-sky-900">
+                {product.isPack ? 'un.' : 'kg'}
+              </span>
             </div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {product.weights.map((w) => {
-                const active = selectedWeight.label === w.label;
-                return (
-                  <button
-                    key={w.label}
-                    type="button"
-                    onClick={() => setSelectedWeight(w)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all ${
-                      active
-                        ? 'bg-stone-900 text-white'
-                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                    }`}
-                  >
-                    {w.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          </div>
 
           {/* Precio y botones */}
           <div className="flex items-end justify-between gap-2 pt-1">
@@ -807,11 +768,7 @@ function ProductCard({
                   {formatCurrency(product.pricePerKg * displayWeight.multiplier)}
                 </span>
               )}
-              <span
-                className={`text-lg font-black leading-none ${
-                  isWholesale ? 'text-sky-800' : 'text-stone-950'
-                }`}
-              >
+              <span className="text-lg font-black leading-none text-sky-800">
                 {formatCurrency(finalItemPrice)}
               </span>
               <span className="text-[10px] text-stone-500 block mt-0.5">
@@ -832,11 +789,7 @@ function ProductCard({
               <button
                 type="button"
                 onClick={() => onAddToCart(product, displayWeight, 1)}
-                className={`px-3.5 py-2.5 rounded-xl text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 ${
-                  isWholesale
-                    ? 'bg-sky-700 hover:bg-sky-800'
-                    : 'bg-red-600 hover:bg-red-700'
-                }`}
+                className="px-3.5 py-2.5 rounded-xl text-white text-xs font-black shadow-xs transition-all flex items-center gap-1.5 bg-sky-700 hover:bg-sky-800"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Agregar</span>
@@ -856,7 +809,6 @@ function CategoryCarouselRow({
   title,
   subtitle,
   products,
-  currentUser,
   favorites,
   onToggleFavorite,
   onAddToCart,
@@ -882,7 +834,7 @@ function CategoryCarouselRow({
               {title}
             </h2>
             {accentBadge && (
-              <span className="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-black uppercase">
+              <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-black uppercase">
                 {accentBadge}
               </span>
             )}
@@ -921,7 +873,6 @@ function CategoryCarouselRow({
           <ProductCard
             key={product.id}
             product={product}
-            currentUser={currentUser}
             isFavorite={favorites.includes(product.id)}
             onToggleFavorite={onToggleFavorite}
             onAddToCart={onAddToCart}
@@ -940,31 +891,26 @@ function ProductGalleryModal({
   product,
   initialPhotoIndex = 0,
   initialWeight,
-  currentUser,
   onClose,
   onAddToCart
 }) {
   const [activePhoto, setActivePhoto] = useState(initialPhotoIndex);
-  const [selectedWeight, setSelectedWeight] = useState(
-    initialWeight || product.weights[0]
-  );
   const [wholesaleKgInput, setWholesaleKgInput] = useState(
-    initialWeight ? String(initialWeight.multiplier) : '10'
+    initialWeight
+      ? String(initialWeight.multiplier)
+      : product.isPack
+        ? '1'
+        : '10'
   );
   const [quantity, setQuantity] = useState(1);
 
-  const isWholesale = currentUser?.accountType === 'mayorista';
-  const effectiveUnitPrice = getEffectivePricePerKg(product, currentUser);
-  const parsedWholesaleKg = Math.max(1, parseFloat(wholesaleKgInput) || 1);
+  const effectiveUnitPrice = getEffectivePricePerKg(product);
+  const parsedKg = Math.max(0.5, parseFloat(wholesaleKgInput) || 1);
 
-  const activeWeightObj = isWholesale
-    ? {
-        label: product.isPack
-          ? `${parsedWholesaleKg} Bolsón(es)`
-          : `${parsedWholesaleKg} kg`,
-        multiplier: parsedWholesaleKg
-      }
-    : selectedWeight;
+  const activeWeightObj = {
+    label: product.isPack ? `${parsedKg} Bolsón(es)` : `${parsedKg} kg`,
+    multiplier: parsedKg
+  };
 
   const totalPrice = effectiveUnitPrice * activeWeightObj.multiplier * quantity;
 
@@ -1043,52 +989,28 @@ function ProductGalleryModal({
               </div>
             )}
 
-            {/* Selector de peso / kg */}
+            {/* Selector de kg / bolsones */}
             <div className="mt-5">
-              {isWholesale ? (
-                <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
-                  <label className="text-xs font-black text-sky-950 block mb-1.5">
-                    {product.isPack
-                      ? 'Cantidad de bolsones mayoristas:'
-                      : 'Ingresá los kg exactos que necesitás:'}
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min="1"
-                      step="0.5"
-                      value={wholesaleKgInput}
-                      onChange={(e) => setWholesaleKgInput(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white border border-sky-300 text-base font-black text-stone-900"
-                    />
-                    <span className="text-sm font-black text-sky-900">
-                      {product.isPack ? 'bolsones' : 'kg'}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <span className="text-xs font-extrabold text-stone-700 block mb-2">
-                    Elegí la presentación:
+              <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200">
+                <label className="text-xs font-black text-sky-950 block mb-1.5">
+                  {product.isPack
+                    ? 'Cantidad de bolsones:'
+                    : 'Ingresá los kg exactos que necesitás:'}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={product.isPack ? '1' : '0.5'}
+                    step={product.isPack ? '1' : '0.5'}
+                    value={wholesaleKgInput}
+                    onChange={(e) => setWholesaleKgInput(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-sky-300 text-base font-black text-stone-900"
+                  />
+                  <span className="text-sm font-black text-sky-900">
+                    {product.isPack ? 'bolsones' : 'kg'}
                   </span>
-                  <div className="flex flex-wrap gap-2">
-                    {product.weights.map((w) => (
-                      <button
-                        key={w.label}
-                        type="button"
-                        onClick={() => setSelectedWeight(w)}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all ${
-                          selectedWeight.label === w.label
-                            ? 'bg-stone-900 text-white border-stone-900'
-                            : 'bg-white text-stone-700 border-stone-200 hover:border-stone-400'
-                        }`}
-                      >
-                        {w.label}
-                      </button>
-                    ))}
-                  </div>
                 </div>
-              )}
+              </div>
             </div>
           </div>
 
@@ -1128,11 +1050,7 @@ function ProductGalleryModal({
                 onAddToCart(product, activeWeightObj, quantity);
                 onClose();
               }}
-              className={`w-full py-3.5 rounded-2xl text-white font-black text-sm shadow-lg transition-all flex items-center justify-center gap-2 ${
-                isWholesale
-                  ? 'bg-sky-700 hover:bg-sky-800'
-                  : 'bg-red-600 hover:bg-red-700'
-              }`}
+              className="w-full py-3.5 rounded-2xl text-white font-black text-sm shadow-lg transition-all flex items-center justify-center gap-2 bg-sky-700 hover:bg-sky-800"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>Agregar al Pedido</span>
@@ -1145,245 +1063,26 @@ function ProductGalleryModal({
 }
 
 // ============================================================================
-// MODAL DE AUTENTICACIÓN (CONSUMIDOR FINAL VS MAYORISTA)
-// ============================================================================
-function AuthModal({
-  isOpen,
-  initialMode = 'login',
-  initialAccountType = 'consumidor',
-  onClose,
-  onAuthSuccess
-}) {
-  const [mode, setMode] = useState(initialMode);
-  const [accountType, setAccountType] = useState(initialAccountType);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [businessName, setBusinessName] = useState('');
-
-  useEffect(() => {
-    setMode(initialMode);
-    setAccountType(initialAccountType);
-  }, [initialMode, initialAccountType, isOpen]);
-
-  if (!isOpen) return null;
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const cleanEmail = email.trim() || 'cliente@sanignacio.com';
-    const cleanName =
-      name.trim() ||
-      (accountType === 'mayorista' ? 'Comercio Mayorista' : 'Cliente Minorista');
-
-    onAuthSuccess(
-      {
-        name: cleanName,
-        email: cleanEmail,
-        accountType,
-        businessName: accountType === 'mayorista' ? businessName.trim() : ''
-      },
-      mode === 'register'
-    );
-    onClose();
-  };
-
-  const handleQuickDemo = (type) => {
-    onAuthSuccess(
-      type === 'mayorista'
-        ? {
-            name: 'Parrilla Don Julio (Demo)',
-            email: 'mayorista@sanignacio.com',
-            accountType: 'mayorista',
-            businessName: 'Parrilla y Restaurante S.R.L.'
-          }
-        : {
-            name: 'Juan Pérez (Demo)',
-            email: 'minorista@sanignacio.com',
-            accountType: 'consumidor',
-            businessName: ''
-          },
-      false
-    );
-    onClose();
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-stone-200 space-y-5">
-        <div className="flex items-center justify-between">
-          <CabanaLogo compact />
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Selector Consumidor Final vs Mayorista */}
-        <div>
-          <span className="text-xs font-extrabold text-stone-600 block mb-2">
-            Seleccioná tu tipo de cuenta:
-          </span>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setAccountType('consumidor')}
-              className={`p-3 rounded-2xl border-2 text-left transition-all ${
-                accountType === 'consumidor'
-                  ? 'border-red-600 bg-red-50 text-red-950'
-                  : 'border-stone-200 bg-white text-stone-700'
-              }`}
-            >
-              <User className="w-4 h-4 text-red-600 mb-1" />
-              <span className="text-xs font-black block">Consumidor Final</span>
-              <span className="text-[10px] text-stone-500">
-                Desbloquea Ofertas del Día
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setAccountType('mayorista')}
-              className={`p-3 rounded-2xl border-2 text-left transition-all ${
-                accountType === 'mayorista'
-                  ? 'border-sky-600 bg-sky-50 text-sky-950'
-                  : 'border-stone-200 bg-white text-stone-700'
-              }`}
-            >
-              <Store className="w-4 h-4 text-sky-600 mb-1" />
-              <span className="text-xs font-black block">Mayorista</span>
-              <span className="text-[10px] text-stone-500">
-                Precios especiales x kg
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label className="text-xs font-extrabold text-stone-700 block mb-1">
-              Nombre y Apellido
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ej. Carlos Gómez"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-            />
-          </div>
-
-          {accountType === 'mayorista' && (
-            <div>
-              <label className="text-xs font-extrabold text-sky-900 block mb-1">
-                Comercio / Razón Social (Opcional)
-              </label>
-              <input
-                type="text"
-                value={businessName}
-                onChange={(e) => setBusinessName(e.target.value)}
-                placeholder="Ej. Parrilla El Buen Gusto"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-sky-300 bg-sky-50/50 text-sm focus:outline-none focus:border-sky-600"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="text-xs font-extrabold text-stone-700 block mb-1">
-              Correo Electrónico
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tuemail@ejemplo.com"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-extrabold text-stone-700 block mb-1">
-              Contraseña
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className={`w-full py-3 rounded-2xl text-white font-black text-sm shadow-md transition-all ${
-              accountType === 'mayorista'
-                ? 'bg-sky-700 hover:bg-sky-800'
-                : 'bg-red-600 hover:bg-red-700'
-            }`}
-          >
-            {mode === 'register'
-              ? `Crear Cuenta ${accountType === 'mayorista' ? 'Mayorista' : 'Minorista'}`
-              : `Ingresar como ${accountType === 'mayorista' ? 'Mayorista' : 'Minorista'}`}
-          </button>
-        </form>
-
-        <div className="pt-3 border-t border-stone-100 space-y-2">
-          <span className="text-[11px] font-bold text-stone-500 block text-center">
-            Acceso rápido de prueba en 1 clic:
-          </span>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('consumidor')}
-              className="py-2 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-extrabold"
-            >
-              Demo Minorista
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo('mayorista')}
-              className="py-2 px-3 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold"
-            >
-              Demo Mayorista
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// CARRITO LATERAL CON MERCADO PAGO, WHATSAPP Y AVISO DE UBICACIÓN
+// CARRITO LATERAL CON ENVÍO A PRESUPUESTAR Y WHATSAPP
 // ============================================================================
 function CartDrawer({
   isOpen,
   onClose,
   cartItems,
-  currentUser,
   onUpdateQuantity,
   onRemoveItem,
   onClearCart,
   onRecordOrderInDB,
   onRecordWhatsAppInDB
 }) {
-  const [copiedField, setCopiedField] = useState(null);
   const [wantsShipping, setWantsShipping] = useState(true);
   const [showLocationWarningModal, setShowLocationWarningModal] = useState(false);
   const [orderSnapshot, setOrderSnapshot] = useState(null);
 
   if (!isOpen) return null;
 
-  const isWholesale = currentUser?.accountType === 'mayorista';
-
   const subtotal = cartItems.reduce((sum, item) => {
-    const unit = getEffectivePricePerKg(item, currentUser);
+    const unit = getEffectivePricePerKg(item);
     return sum + unit * item.weight.multiplier * item.quantity;
   }, 0);
 
@@ -1392,26 +1091,19 @@ function CartDrawer({
     0
   );
   const totalSavings = Math.max(0, regularSubtotal - subtotal);
-  const shippingCost = isWholesale ? (wantsShipping ? 3500 : 0) : subtotal >= 45000 ? 0 : 2500;
-  const totalAmount = cartItems.length > 0 ? subtotal + shippingCost : 0;
-
-  const handleCopy = (text, field) => {
-    navigator.clipboard?.writeText(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
+  const totalAmount = cartItems.length > 0 ? subtotal : 0;
 
   const prepareWhatsAppFlow = async () => {
     const orderNumber = `CSI-${Math.floor(100000 + Math.random() * 900000)}`;
     const snapshot = {
       orderNumber,
-      customerName: currentUser?.name || 'Cliente Web',
-      customerEmail: currentUser?.email || '',
-      businessName: currentUser?.businessName || '',
-      isWholesale,
-      wantsShipping: isWholesale ? wantsShipping : true,
+      customerName: 'Cliente Web',
+      customerEmail: '',
+      businessName: '',
+      isWholesale: true,
+      wantsShipping,
       items: cartItems.map((item) => {
-        const unitPrice = getEffectivePricePerKg(item, currentUser);
+        const unitPrice = getEffectivePricePerKg(item);
         return {
           id: item.id,
           name: item.name,
@@ -1442,32 +1134,27 @@ function CartDrawer({
       )
       .join('\n');
 
-    const deliveryText = orderSnapshot.isWholesale
-      ? orderSnapshot.wantsShipping
-        ? 'CON ENVÍO REFRIGERADO (adjunto mi ubicación actual)'
-        : 'RETIRO EN CABAÑA (Sin envío)'
-      : 'ENVÍO A DOMICILIO (adjunto mi ubicación actual)';
+    const deliveryText = orderSnapshot.wantsShipping
+      ? 'CON ENVÍO REFRIGERADO (a presupuestar según mi ubicación)'
+      : 'RETIRO EN LOCAL';
+
+    const closingLine = orderSnapshot.wantsShipping
+      ? 'Adjunto mi *ubicación* para que puedan presupuestar el envío y coordinar la entrega.'
+      : 'Quedo atento para coordinar el retiro por el local.';
 
     const message = [
-      `Hola *Cabaña San Ignacio*! Envío mi comprobante de pago por Mercado Pago:`,
+      `Hola *Cabaña San Ignacio*! Les envío mi pedido:`,
       ``,
       `*Pedido:* ${orderSnapshot.orderNumber}`,
-      `*Cliente:* ${orderSnapshot.customerName} (${
-        orderSnapshot.isWholesale ? 'MAYORISTA' : 'MINORISTA'
-      })`,
-      orderSnapshot.businessName ? `*Comercio:* ${orderSnapshot.businessName}` : null,
       `*Entrega:* ${deliveryText}`,
       ``,
       `*Detalle del pedido:*`,
       lines,
       ``,
-      `*Total transferido:* ${formatCurrency(orderSnapshot.total)}`,
-      `*Alias destino:* ${MP_ALIAS}`,
+      `*Total cortes:* ${formatCurrency(orderSnapshot.total)}`,
       ``,
-      `Adjunto el recibo de Mercado Pago y mi *ubicación* para coordinar.`
-    ]
-      .filter(Boolean)
-      .join('\n');
+      closingLine
+    ].join('\n');
 
     const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
       message
@@ -1484,11 +1171,9 @@ function CartDrawer({
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-red-600" />
             <h2 className="text-lg font-black text-stone-900">Tu Pedido</h2>
-            {isWholesale && (
-              <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-black">
-                Lista Mayorista
-              </span>
-            )}
+            <span className="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-black">
+              Lista Mayorista
+            </span>
           </div>
           <button
             type="button"
@@ -1499,7 +1184,7 @@ function CartDrawer({
           </button>
         </div>
 
-        {/* Lista de productos + Mercado Pago */}
+        {/* Lista de productos + opción de envío */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {cartItems.length === 0 ? (
             <div className="text-center py-16 space-y-3">
@@ -1519,7 +1204,7 @@ function CartDrawer({
             <>
               <div className="space-y-3">
                 {cartItems.map((item) => {
-                  const unitPrice = getEffectivePricePerKg(item, currentUser);
+                  const unitPrice = getEffectivePricePerKg(item);
                   const lineTotal =
                     unitPrice * item.weight.multiplier * item.quantity;
 
@@ -1538,9 +1223,9 @@ function CartDrawer({
                           {item.name}
                         </h4>
                         <span className="text-[11px] font-bold text-stone-500 block">
-                          Presentación: {item.weight.label}
+                          Cantidad: {item.weight.label}
                         </span>
-                        <span className="text-sm font-black text-red-600 block mt-0.5">
+                        <span className="text-sm font-black text-sky-800 block mt-0.5">
                           {formatCurrency(lineTotal)}
                         </span>
                       </div>
@@ -1592,95 +1277,45 @@ function CartDrawer({
                 })}
               </div>
 
-              {/* Pregunta de envío si es Mayorista */}
-              {isWholesale && (
-                <div className="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-2.5">
-                  <span className="text-xs font-black text-sky-950 flex items-center gap-1.5">
-                    <Truck className="w-4 h-4 text-sky-700" />
-                    <span>¿Como mayorista necesitás envío refrigerado?</span>
-                  </span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setWantsShipping(true)}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
-                        wantsShipping
-                          ? 'bg-sky-700 text-white border-sky-700'
-                          : 'bg-white text-sky-950 border-sky-200'
-                      }`}
-                    >
-                      Sí, con Envío (+{formatCurrency(3500)})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWantsShipping(false)}
-                      className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
-                        !wantsShipping
-                          ? 'bg-sky-700 text-white border-sky-700'
-                          : 'bg-white text-sky-950 border-sky-200'
-                      }`}
-                    >
-                      No, Retiro Local ($0)
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Datos de Pago por Mercado Pago */}
-              <div className="p-4 rounded-2xl bg-sky-950 text-white space-y-3 shadow-md">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-                    <Wallet className="w-4 h-4" />
-                    <span>Pago Directo por Mercado Pago</span>
-                  </span>
-                  <span className="text-[10px] bg-sky-800 px-2 py-0.5 rounded-full font-bold">
-                    Transferencia
-                  </span>
+              {/* Opción de envío */}
+              <div className="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 space-y-3">
+                <span className="text-xs font-black text-sky-950 flex items-center gap-1.5">
+                  <Truck className="w-4 h-4 text-sky-700" />
+                  <span>¿Necesitás envío refrigerado?</span>
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWantsShipping(true)}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
+                      wantsShipping
+                        ? 'bg-sky-700 text-white border-sky-700'
+                        : 'bg-white text-sky-950 border-sky-200'
+                    }`}
+                  >
+                    Sí, con Envío
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWantsShipping(false)}
+                    className={`py-2.5 px-3 rounded-xl text-xs font-black border transition-all ${
+                      !wantsShipping
+                        ? 'bg-sky-700 text-white border-sky-700'
+                        : 'bg-white text-sky-950 border-sky-200'
+                    }`}
+                  >
+                    No, Retiro Local
+                  </button>
                 </div>
 
-                <div className="bg-white/10 rounded-xl p-3 space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-sky-200 block text-[10px]">
-                        Alias Mercado Pago ({MP_TITULAR}):
-                      </span>
-                      <strong className="text-sm font-black tracking-wide">
-                        {MP_ALIAS}
-                      </strong>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(MP_ALIAS, 'alias')}
-                      className="px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-stone-950 font-black text-[11px] flex items-center gap-1"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>{copiedField === 'alias' ? 'Copiado' : 'Copiar alias'}</span>
-                    </button>
+                {wantsShipping && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2 leading-relaxed">
+                    <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Envío a presupuestar:</strong> nos comunicaremos con vos por WhatsApp para presupuestar el costo del envío según tu ubicación.
+                    </span>
                   </div>
-
-                  <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-sky-200 block text-[10px]">
-                        Monto exacto a transferir:
-                      </span>
-                      <strong className="text-base font-black text-emerald-300">
-                        {formatCurrency(totalAmount)}
-                      </strong>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(String(totalAmount), 'price')}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] flex items-center gap-1"
-                    >
-                      <Copy className="w-3 h-3" />
-                      <span>{copiedField === 'price' ? 'Copiado' : 'Copiar precio'}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-sky-200 leading-relaxed">
-                  <strong>Importante:</strong> Luego de realizar la transferencia en Mercado Pago, enviá el recibo por WhatsApp junto con tu ubicación para confirmar el despacho.
-                </p>
+                )}
               </div>
             </>
           )}
@@ -1696,20 +1331,18 @@ function CartDrawer({
               </div>
               {totalSavings > 0 && (
                 <div className="flex justify-between text-emerald-700 font-extrabold">
-                  <span>
-                    {isWholesale ? 'Ahorro Lista Mayorista' : 'Ahorro Ofertas del Día'}
-                  </span>
+                  <span>Ahorro Lista Mayorista</span>
                   <span>-{formatCurrency(totalSavings)}</span>
                 </div>
               )}
               <div className="flex justify-between text-stone-600">
-                <span>Envío refrigerado</span>
+                <span>Entrega</span>
                 <span className="font-bold">
-                  {shippingCost === 0 ? 'GRATIS' : formatCurrency(shippingCost)}
+                  {wantsShipping ? 'Envío a presupuestar' : 'Retiro en local'}
                 </span>
               </div>
               <div className="flex justify-between text-base font-black text-stone-950 pt-2 border-t border-stone-200">
-                <span>Total a Abonar</span>
+                <span>Total Cortes</span>
                 <span>{formatCurrency(totalAmount)}</span>
               </div>
             </div>
@@ -1720,7 +1353,7 @@ function CartDrawer({
               className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition-all flex items-center justify-center gap-2"
             >
               <MessageCircle className="w-5 h-5" />
-              <span>Enviar Recibo y Ubicación por WhatsApp</span>
+              <span>Enviar Pedido por WhatsApp</span>
             </button>
 
             <button
@@ -1734,7 +1367,7 @@ function CartDrawer({
         )}
       </div>
 
-      {/* Modal emergente de advertencia de ubicación antes de ir a WhatsApp */}
+      {/* Modal emergente de aviso antes de ir a WhatsApp */}
       {showLocationWarningModal && (
         <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-emerald-500 space-y-4">
@@ -1757,9 +1390,15 @@ function CartDrawer({
                 <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
                 <span>¡Atención! Se abrirá WhatsApp con tu pedido armado.</span>
               </p>
-              <p>
-                Recordá adjuntar en el chat el <strong>comprobante de pago de Mercado Pago</strong> y enviar tu <strong>ubicación actual</strong> para que podamos coordinar la entrega.
-              </p>
+              {wantsShipping ? (
+                <p>
+                  Recordá enviar tu <strong>ubicación actual</strong> en el chat para que nos comuniquemos con vos, <strong>presupuestemos el envío</strong> y coordinemos la entrega.
+                </p>
+              ) : (
+                <p>
+                  Enviá el mensaje para confirmar tu pedido y coordinar el horario de <strong>retiro por el local</strong>.
+                </p>
+              )}
             </div>
 
             <div className="flex gap-2.5 pt-1">
@@ -1794,7 +1433,6 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [activeTab, setActiveTab] = useState('pedidos');
   const [orders, setOrders] = useState([]);
-  const [usersList, setUsersList] = useState([]);
   const [whatsappEvents, setWhatsappEvents] = useState([]);
 
   useEffect(() => {
@@ -1811,17 +1449,6 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
       (err) => console.error('Error leyendo pedidos:', err)
     );
 
-    const unsubUsers = onSnapshot(
-      collection(db, 'artifacts', appId, 'public', 'data', 'usuarios'),
-      (snap) => {
-        const list = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
-          .sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
-        setUsersList(list);
-      },
-      (err) => console.error('Error leyendo usuarios:', err)
-    );
-
     const unsubWa = onSnapshot(
       collection(db, 'artifacts', appId, 'public', 'data', 'eventos_whatsapp'),
       (snap) => {
@@ -1835,7 +1462,6 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
 
     return () => {
       unsubOrders();
-      unsubUsers();
       unsubWa();
     };
   }, [isOpen, isUnlocked, fbUser]);
@@ -1858,7 +1484,7 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
         doc(db, 'artifacts', appId, 'public', 'data', 'pedidos', orderId),
         { status: 'pagado_verificado' }
       );
-      showToast('Pedido marcado como Pagado Verificado.');
+      showToast('Pedido marcado como Verificado.');
     } catch (err) {
       console.error('Error actualizando pedido:', err);
     }
@@ -1925,18 +1551,6 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('usuarios')}
-                className={`px-4 py-2.5 rounded-t-xl text-xs font-black flex items-center gap-1.5 ${
-                  activeTab === 'usuarios'
-                    ? 'bg-white text-sky-700 border-t border-x border-stone-200'
-                    : 'text-stone-600'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Usuarios ({usersList.length})</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setActiveTab('whatsapp')}
                 className={`px-4 py-2.5 rounded-t-xl text-xs font-black flex items-center gap-1.5 ${
                   activeTab === 'whatsapp'
@@ -1968,32 +1582,19 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
                           </span>
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                              ord.isWholesale
-                                ? 'bg-sky-100 text-sky-900'
-                                : 'bg-red-100 text-red-900'
-                            }`}
-                          >
-                            {ord.isWholesale ? 'Mayorista' : 'Minorista'}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
                               ord.status === 'pagado_verificado'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
                             {ord.status === 'pagado_verificado'
-                              ? 'Pagado Verificado'
-                              : 'Pendiente Comprobante'}
+                              ? 'Verificado'
+                              : 'Pendiente'}
                           </span>
                         </div>
-                        <p className="font-bold text-stone-700">
-                          Cliente: {ord.customerName}{' '}
-                          {ord.businessName ? `(${ord.businessName})` : ''}
-                        </p>
                         <p className="text-stone-600">
-                          Total: <strong>{formatCurrency(ord.total)}</strong> •{' '}
-                          {ord.wantsShipping ? 'Con Envío' : 'Retiro Local'}
+                          Total cortes: <strong>{formatCurrency(ord.total)}</strong> •{' '}
+                          {ord.wantsShipping ? 'Con Envío (a presupuestar)' : 'Retiro Local'}
                         </p>
                       </div>
 
@@ -2004,39 +1605,9 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
                           className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center gap-1.5 self-start sm:self-center"
                         >
                           <CheckSquare className="w-4 h-4" />
-                          <span>Verificar Pago</span>
+                          <span>Marcar Verificado</span>
                         </button>
                       )}
-                    </div>
-                  ))
-                ))}
-
-              {activeTab === 'usuarios' &&
-                (usersList.length === 0 ? (
-                  <p className="text-center text-stone-500 py-10">
-                    Aún no hay usuarios registrados.
-                  </p>
-                ) : (
-                  usersList.map((u) => (
-                    <div
-                      key={u.id}
-                      className="p-3.5 rounded-2xl border border-stone-200 flex items-center justify-between"
-                    >
-                      <div>
-                        <span className="font-black text-stone-900 block">
-                          {u.name}
-                        </span>
-                        <span className="text-stone-500">{u.email}</span>
-                      </div>
-                      <span
-                        className={`px-2.5 py-1 rounded-full font-black text-[10px] ${
-                          u.accountType === 'mayorista'
-                            ? 'bg-sky-100 text-sky-900'
-                            : 'bg-red-100 text-red-900'
-                        }`}
-                      >
-                        {u.accountType === 'mayorista' ? 'Mayorista' : 'Minorista'}
-                      </span>
                     </div>
                   ))
                 ))}
@@ -2057,8 +1628,8 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
                           {ev.orderNumber} • {ev.customerName}
                         </span>
                         <span className="text-stone-600">
-                          Monto: {formatCurrency(ev.total)} •{' '}
-                          {ev.wantsShipping ? 'Solicita Envío' : 'Sin Envío'}
+                          Monto cortes: {formatCurrency(ev.total)} •{' '}
+                          {ev.wantsShipping ? 'Solicita Envío (a presupuestar)' : 'Retiro Local'}
                         </span>
                       </div>
                       <span className="text-[11px] font-bold text-emerald-700">
@@ -2078,43 +1649,7 @@ function AdminPanelModal({ isOpen, onClose, fbUser, showToast }) {
 }
 
 // ============================================================================
-// COMPONENTE AUXILIAR: ANIMACIÓN REVEAL AL HACER SCROLL (COMO CERDOVA)
-// ============================================================================
-function ScrollReveal({ children, className = '', delay = 0 }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.unobserve(el);
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out ${
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-// ============================================================================
-// COMPONENTE: BOTÓN FLOTANTE DE WHATSAPP ABAJO A LA DERECHA (ESTILO CERDOVA)
+// COMPONENTE AUXILIAR: ANIMACIÓN REVEAL AL HACER SCROLL
 // ============================================================================
 function FloatingWhatsAppWidget({ onRecordWhatsAppInDB }) {
   const [isWidgetOpen, setIsWidgetOpen] = useState(false);
@@ -2126,7 +1661,7 @@ function FloatingWhatsAppWidget({ onRecordWhatsAppInDB }) {
       await onRecordWhatsAppInDB({
         orderNumber: 'CONSULTA-WEB',
         customerName: `Consulta ${branchLabel}`,
-        isWholesale: false,
+        isWholesale: true,
         wantsShipping: false,
         total: 0
       });
@@ -2163,15 +1698,15 @@ function FloatingWhatsAppWidget({ onRecordWhatsAppInDB }) {
           <div className="p-3.5 bg-stone-50 space-y-2">
             <button
               type="button"
-              onClick={() => handleOpenChat('Ventas Minoristas / Envíos')}
+              onClick={() => handleOpenChat('Pedidos y Envíos')}
               className="w-full p-3 rounded-2xl bg-white hover:bg-emerald-50 border border-stone-200 hover:border-emerald-300 text-left flex items-center justify-between transition-all group"
             >
               <div>
                 <span className="text-xs font-black text-stone-900 block group-hover:text-emerald-800">
-                  Atención Minorista y Envíos
+                  Pedidos y Envíos
                 </span>
                 <span className="text-[11px] text-stone-500">
-                  Pedidos y consultas en el día
+                  Consultas y despachos en el día
                 </span>
               </div>
               <ArrowRight className="w-4 h-4 text-emerald-600" />
@@ -2179,12 +1714,12 @@ function FloatingWhatsAppWidget({ onRecordWhatsAppInDB }) {
 
             <button
               type="button"
-              onClick={() => handleOpenChat('Abastecimiento Mayorista')}
+              onClick={() => handleOpenChat('Abastecimiento para Comercios')}
               className="w-full p-3 rounded-2xl bg-white hover:bg-emerald-50 border border-stone-200 hover:border-emerald-300 text-left flex items-center justify-between transition-all group"
             >
               <div>
                 <span className="text-xs font-black text-stone-900 block group-hover:text-emerald-800">
-                  Ventas por Mayor y Comercios
+                  Abastecimiento para Comercios
                 </span>
                 <span className="text-[11px] text-stone-500">
                   Parrillas, restaurantes y carnicerías
@@ -2212,106 +1747,19 @@ function FloatingWhatsAppWidget({ onRecordWhatsAppInDB }) {
 }
 
 // ============================================================================
-// COMPONENTE: PÁGINA DE INICIO (ESTILO CERDOVA ADAPTADO A CABAÑA SAN IGNACIO)
+// COMPONENTE: PÁGINA DE INICIO
 // ============================================================================
 function LandingHomeView({
   onEnterStore,
-  onOpenAuth,
-  currentUser,
-  onLogout,
   onOpenAdmin,
   fbUser,
   showToast
 }) {
-  const [heroSlide, setHeroSlide] = useState(0);
-  const [cutsTab, setCutsTab] = useState('vaca');
-  const [contactForm, setContactForm] = useState({
-    fullName: '',
-    phone: '',
-    email: '',
-    city: '',
-    message: ''
-  });
-  const [sendingContact, setSendingContact] = useState(false);
-
-  const heroSlides = [
-    {
-      badge: 'Calidad y precio',
-      title: 'La mejor calidad y el mejor precio en cortes de vaca y bolsones.',
-      subtitle:
-        'Abastecimiento directo desde Cabaña San Ignacio para tu hogar, parrilla o comercio gastronómico con cadena de frío garantizada.',
-      image:
-        'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1600&q=80'
-    },
-    {
-      badge: 'Mayorista & Minorista',
-      title: 'Cortes seleccionados de novillo y ternera directo a tu mesa.',
-      subtitle:
-        'Explorá nuestra tienda online, elegí por corte o bolsón armado, pagá por Mercado Pago y recibilo en tu puerta.',
-      image:
-        'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=1600&q=80'
-    },
-    {
-      badge: 'Precios Especiales por Volumen',
-      title: 'Abastecimiento integral para parrillas, restaurantes y carnicerías.',
-      subtitle:
-        'Ingresá como Mayorista en nuestra tienda online para acceder a listas diferenciadas y pedidos por kilogramo.',
-      image:
-        'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=1600&q=80'
-    }
-  ];
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setHeroSlide((prev) => (prev + 1) % heroSlides.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [heroSlides.length]);
-
-  const beefCutsCatalog = [
-    { name: 'Asado de Tira', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Vacío Fino', img: 'https://images.unsplash.com/photo-1603048297172-c92544798d5a?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Bife de Chorizo', img: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Ojo de Bife', img: 'https://images.unsplash.com/photo-1546964124-0cce460f38ef?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Entraña Fina', img: 'https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Lomo Fino', img: 'https://images.unsplash.com/photo-1615937657715-bc7b4b7962c1?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Matambre', img: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Nalga p/ Milanesa', img: 'https://images.unsplash.com/photo-1615937657715-bc7b4b7962c1?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Colita de Cuadril', img: 'https://images.unsplash.com/photo-1546964124-0cce460f38ef?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Osobuco', img: 'https://images.unsplash.com/photo-1603048297172-c92544798d5a?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Roast Beef / Aguja', img: 'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Paleta', img: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Tapa de Asado', img: 'https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Tortuguita', img: 'https://images.unsplash.com/photo-1615937657715-bc7b4b7962c1?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Carne Molida', img: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Costeletas', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=500&q=80' }
-  ];
-
-  const packsCatalog = [
-    { name: 'Bolsón Clásico Diario (3 kg)', img: 'https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Bolsón Parrillero Completo (4 kg)', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Bolsón Familiar Milanesas (4 kg)', img: 'https://images.unsplash.com/photo-1615937657715-bc7b4b7962c1?auto=format&fit=crop&w=500&q=80' },
-    { name: 'Bolsón Económico Olla (3,5 kg)', img: 'https://images.unsplash.com/photo-1603048297172-c92544798d5a?auto=format&fit=crop&w=500&q=80' }
-  ];
-
-  const wholesaleSegments = [
-    'Restaurantes',
-    'Parrillas',
-    'Hoteles',
-    'Servicios de Catering',
-    'Carnicerías de barrio',
-    'Despensas y/o Almacenes',
-    'Eventos',
-    'Otros rubros'
-  ];
-
-  const handleContactSubmit = async (e) => {
-    e.preventDefault();
+  const handleContactSubmit = async (contactForm) => {
     if (!contactForm.fullName.trim() || !contactForm.phone.trim() || !contactForm.message.trim()) {
       showToast('Completá los campos obligatorios (*) para enviar tu consulta.');
-      return;
+      return false;
     }
-    setSendingContact(true);
     try {
       if (fbUser) {
         await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'consultas_web'), {
@@ -2320,12 +1768,11 @@ function LandingHomeView({
         });
       }
       showToast('¡Consulta enviada! Nuestro equipo de Cabaña San Ignacio te responderá pronto.');
-      setContactForm({ fullName: '', phone: '', email: '', city: '', message: '' });
+      return true;
     } catch (err) {
       console.error('Error enviando consulta:', err);
       showToast('Consulta recibida. También podés escribirnos directo por WhatsApp.');
-    } finally {
-      setSendingContact(false);
+      return false;
     }
   };
 
@@ -2344,7 +1791,7 @@ function LandingHomeView({
             </a>
             <span className="hidden sm:inline text-stone-600">|</span>
             <span className="hidden sm:inline text-stone-400">
-              Abastecimiento Mayorista y Minorista
+              Abastecimiento Directo de Cabaña
             </span>
           </div>
 
@@ -2387,8 +1834,11 @@ function LandingHomeView({
             <a href="#nuestros-cortes" className="hover:text-red-600 transition-colors">
               Nuestros cortes
             </a>
-            <a href="#ventas-mayor" className="hover:text-red-600 transition-colors">
-              Ventas por mayor
+            <a href="#abastecimiento" className="hover:text-red-600 transition-colors">
+              Abastecimiento
+            </a>
+            <a href="#delivery" className="hover:text-red-600 transition-colors">
+              Delivery
             </a>
             <a href="#contacto" className="hover:text-red-600 transition-colors">
               Contacto
@@ -2404,522 +1854,21 @@ function LandingHomeView({
               <ShoppingBag className="w-4 h-4" />
               <span>Comprar Online</span>
             </button>
-
-            {currentUser ? (
-              <div className="hidden sm:flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onEnterStore('Todas')}
-                  className="px-3 py-2 rounded-full bg-stone-100 text-stone-900 text-xs font-extrabold"
-                >
-                  {currentUser.name}
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  title="Cerrar sesión"
-                  className="p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onOpenAuth('consumidor')}
-                className="hidden sm:flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border border-stone-300 hover:border-stone-900 text-stone-800 text-xs font-extrabold transition-colors"
-              >
-                <User className="w-3.5 h-3.5" />
-                <span>Acceso</span>
-              </button>
-            )}
           </div>
         </div>
       </header>
 
-      {/* SECCIÓN 1: HERO SLIDER FULL-WIDTH */}
-      <section className="relative h-[540px] sm:h-[620px] w-full overflow-hidden bg-stone-950">
-        {heroSlides.map((slide, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ${
-              heroSlide === index ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-            }`}
-          >
-            <img
-              src={slide.image}
-              alt={slide.title}
-              className="w-full h-full object-cover object-center scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-950/65 to-stone-950/30" />
+      <Inicio onEnterStore={onEnterStore} />
 
-            <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 flex flex-col justify-center">
-              <div className="max-w-2xl space-y-5">
-                <span className="inline-block px-4 py-1.5 rounded-full bg-red-600 text-white text-xs sm:text-sm font-black uppercase tracking-widest shadow-md">
-                  {slide.badge}
-                </span>
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-tight tracking-tight">
-                  {slide.title}
-                </h1>
-                <p className="text-sm sm:text-lg text-stone-200 leading-relaxed">
-                  {slide.subtitle}
-                </p>
+      <QuienesSomos onEnterStore={onEnterStore} />
 
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => onEnterStore('Todas')}
-                    className="px-7 py-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm sm:text-base shadow-xl hover:scale-105 transition-all flex items-center gap-2.5"
-                  >
-                    <ShoppingBag className="w-5 h-5" />
-                    <span>Ir a Comprar Ahora</span>
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
+      <NuestrosCortes onEnterStore={onEnterStore} />
 
-                  <a
-                    href="#nuestros-cortes"
-                    className="px-6 py-4 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-extrabold text-sm sm:text-base transition-all"
-                  >
-                    Ver Nuestros Cortes
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
+      <Abastecimiento onEnterStore={onEnterStore} />
 
-        <button
-          type="button"
-          onClick={() =>
-            setHeroSlide((prev) => (prev === 0 ? heroSlides.length - 1 : prev - 1))
-          }
-          aria-label="Anterior"
-          className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/40 hover:bg-red-600 text-white transition-colors"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setHeroSlide((prev) => (prev + 1) % heroSlides.length)}
-          aria-label="Siguiente"
-          className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/40 hover:bg-red-600 text-white transition-colors"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
+      <RedesSociales />
 
-        <div className="absolute bottom-6 inset-x-0 z-20 flex items-center justify-center gap-2">
-          {heroSlides.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => setHeroSlide(i)}
-              aria-label={`Slide ${i + 1}`}
-              className={`h-2 rounded-full transition-all ${
-                heroSlide === i ? 'w-8 bg-red-600' : 'w-2 bg-white/60'
-              }`}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* SECCIÓN 2: TARJETAS DESTACADAS FLOTANTES */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-12 relative z-30">
-        <ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-3xl p-7 shadow-xl border border-stone-100 flex flex-col sm:flex-row items-center gap-6 hover:-translate-y-1 transition-transform">
-              <img
-                src="https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=400&q=80"
-                alt="Cortes de Vaca"
-                className="w-28 h-28 rounded-2xl object-cover flex-shrink-0 shadow-md"
-              />
-              <div className="text-center sm:text-left space-y-2">
-                <h3 className="text-xl font-black text-stone-900">
-                  Cortes de Vaca Premium
-                </h3>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Ofrecemos cortes de carne vacuna con calidad 100% verificada, maduración controlada y envasado al vacío.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onEnterStore('Cortes para Parrilla / Asado')}
-                  className="inline-flex items-center gap-1.5 text-xs font-black text-red-600 hover:text-red-700 pt-1"
-                >
-                  <span>Comprar cortes vacunos</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-3xl p-7 shadow-xl border border-stone-100 flex flex-col sm:flex-row items-center gap-6 hover:-translate-y-1 transition-transform">
-              <img
-                src="https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=400&q=80"
-                alt="Bolsones de Carnes"
-                className="w-28 h-28 rounded-2xl object-cover flex-shrink-0 shadow-md"
-              />
-              <div className="text-center sm:text-left space-y-2">
-                <h3 className="text-xl font-black text-stone-900">
-                  Bolsones de Carnes Armados
-                </h3>
-                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                  Combos seleccionados para la semana o el asado del domingo al mejor precio directo de cabaña.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onEnterStore('Bolsones de Carnes')}
-                  className="inline-flex items-center gap-1.5 text-xs font-black text-red-600 hover:text-red-700 pt-1"
-                >
-                  <span>Ver bolsones y precios</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </ScrollReveal>
-      </section>
-
-      {/* SECCIÓN 3: QUIÉNES SOMOS */}
-      <section id="quienes-somos" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
-        <ScrollReveal>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-5">
-              <span className="text-xs font-black uppercase tracking-[0.2em] text-red-600 block">
-                Quiénes somos
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-black text-stone-900 leading-tight">
-                Carne de calidad directa de Cabaña San Ignacio
-              </h2>
-              <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
-                Somos una empresa dedicada a la venta mayorista y minorista de cortes frescos vacunos y bolsones armados. Nuestra meta principal es acercarle al cliente la mejor calidad en cortes de carne centrando la atención en los más altos estándares de higiene y cadena de frío.
-              </p>
-              <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
-                Contamos con listas diferenciadas para <strong>Consumidor Final</strong> y <strong>Mayoristas</strong>, compra ágil con <strong>Mercado Pago</strong> y envío coordinado por <strong>WhatsApp</strong>.
-              </p>
-
-              <div className="flex flex-wrap gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onEnterStore('Todas')}
-                  className="px-6 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-md transition-all flex items-center gap-2"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  <span>Ir a la Tienda Online</span>
-                </button>
-                <a
-                  href="#contacto"
-                  className="px-6 py-3.5 rounded-2xl border-2 border-stone-900 text-stone-900 hover:bg-stone-900 hover:text-white font-black text-sm transition-all"
-                >
-                  Visitanos / Contactanos
-                </a>
-              </div>
-            </div>
-
-            <div className="relative">
-              <div className="rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
-                <img
-                  src="https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=1000&q=80"
-                  alt="Cabaña San Ignacio - Carnes Seleccionadas"
-                  className="w-full h-80 sm:h-96 object-cover"
-                />
-              </div>
-              <div className="absolute -bottom-5 -left-4 sm:-left-6 bg-stone-950 text-white p-5 rounded-2xl shadow-xl border border-stone-800">
-                <span className="text-2xl font-black text-red-500 block">100%</span>
-                <span className="text-xs font-bold text-stone-300">
-                  Calidad Verificada y Cadena de Frío
-                </span>
-              </div>
-            </div>
-          </div>
-        </ScrollReveal>
-      </section>
-
-      {/* SECCIÓN 4: TODOS LOS CORTES (GRILLA) */}
-      <section id="nuestros-cortes" className="py-20 px-4 sm:px-6 bg-stone-100 border-y border-stone-200">
-        <div className="max-w-7xl mx-auto">
-          <ScrollReveal>
-            <div className="text-center max-w-2xl mx-auto space-y-3 mb-10">
-              <span className="text-xs font-black uppercase tracking-[0.2em] text-red-600">
-                En Cabaña San Ignacio tenemos
-              </span>
-              <h2 className="text-3xl sm:text-4xl font-black text-stone-900">
-                Todos los cortes
-              </h2>
-              <p className="text-sm text-stone-600">
-                Hacé clic en cualquier corte o bolsón para ir directo a nuestra tienda online, ver su galería de fotos y agregarlo a tu pedido.
-              </p>
-
-              <div className="inline-flex bg-white p-1.5 rounded-2xl shadow-xs border border-stone-200 mt-4">
-                <button
-                  type="button"
-                  onClick={() => setCutsTab('vaca')}
-                  className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all ${
-                    cutsTab === 'vaca'
-                      ? 'bg-red-600 text-white shadow-sm'
-                      : 'text-stone-700 hover:text-stone-950'
-                  }`}
-                >
-                  Cortes de Vaca
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCutsTab('bolsones')}
-                  className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-black transition-all ${
-                    cutsTab === 'bolsones'
-                      ? 'bg-red-600 text-white shadow-sm'
-                      : 'text-stone-700 hover:text-stone-950'
-                  }`}
-                >
-                  Bolsones de Carnes
-                </button>
-              </div>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal delay={120}>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
-              {(cutsTab === 'vaca' ? beefCutsCatalog : packsCatalog).map((item) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  onClick={() =>
-                    onEnterStore(
-                      cutsTab === 'bolsones' ? 'Bolsones de Carnes' : 'Todas'
-                    )
-                  }
-                  className="group bg-white rounded-2xl overflow-hidden shadow-xs hover:shadow-xl border border-stone-200/80 transition-all hover:-translate-y-1 text-left"
-                >
-                  <div className="h-36 sm:h-44 w-full overflow-hidden bg-stone-200 relative">
-                    <img
-                      src={item.img}
-                      alt={item.name}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      loading="lazy"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-black opacity-0 group-hover:opacity-100 transition-opacity">
-                      Comprar
-                    </span>
-                  </div>
-                  <div className="p-3.5 text-center">
-                    <h3 className="text-sm sm:text-base font-black text-stone-900 group-hover:text-red-600 transition-colors">
-                      {item.name}
-                    </h3>
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            <div className="text-center mt-10">
-              <button
-                type="button"
-                onClick={() => onEnterStore('Todas')}
-                className="px-8 py-4 rounded-2xl bg-stone-950 hover:bg-red-600 text-white font-black text-sm shadow-lg transition-all inline-flex items-center gap-2"
-              >
-                <ShoppingBag className="w-4 h-4" />
-                <span>Ver Catálogo Completo con Precios y Comprar</span>
-              </button>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* SECCIÓN 5: VENTAS POR MAYOR */}
-      <section id="ventas-mayor" className="py-20 px-4 sm:px-6 max-w-7xl mx-auto">
-        <ScrollReveal>
-          <div className="rounded-3xl bg-gradient-to-br from-stone-950 via-stone-900 to-sky-950 text-white p-8 sm:p-12 shadow-2xl grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-            <div className="space-y-5">
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-black uppercase">
-                  Calidad de exportación
-                </span>
-                <span className="px-3 py-1 rounded-full bg-red-500/20 border border-red-400/40 text-red-300 text-xs font-black uppercase">
-                  Mayorista & Minorista
-                </span>
-              </div>
-
-              <h2 className="text-3xl sm:text-4xl font-black leading-tight">
-                Venta por mayor
-              </h2>
-              <p className="text-sm sm:text-base text-stone-300 leading-relaxed">
-                <strong>Cabaña San Ignacio</strong> ofrece la posibilidad de comprar todos los cortes vacunos y bolsones por mayor, al mejor precio, escribiendo directamente cuántos kg necesitás y recibiendo el pedido en la puerta de tu local o negocio.
-              </p>
-
-              <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-3">
-                  Este servicio está pensado para:
-                </p>
-                <div className="grid grid-cols-2 gap-2.5 text-xs sm:text-sm font-bold">
-                  {wholesaleSegments.map((seg) => (
-                    <div key={seg} className="flex items-center gap-2 text-stone-200">
-                      <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                      <span>{seg}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3 pt-3">
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('mayorista')}
-                  className="px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-sm shadow-lg transition-all flex items-center gap-2"
-                >
-                  <Store className="w-4 h-4" />
-                  <span>Ingresar como Mayorista</span>
-                </button>
-                <a
-                  href="#contacto"
-                  className="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-extrabold text-sm transition-all"
-                >
-                  Quiero + info
-                </a>
-              </div>
-            </div>
-
-            <div className="rounded-3xl overflow-hidden border-4 border-white/10 shadow-2xl">
-              <img
-                src="https://images.unsplash.com/photo-1558030006-450675393462?auto=format&fit=crop&w=900&q=80"
-                alt="Abastecimiento mayorista Cabaña San Ignacio"
-                className="w-full h-80 sm:h-96 object-cover"
-              />
-            </div>
-          </div>
-        </ScrollReveal>
-      </section>
-
-      {/* SECCIÓN 6: FORMULARIO DE CONTACTO */}
-      <section id="contacto" className="py-20 px-4 sm:px-6 bg-stone-100 border-t border-stone-200">
-        <div className="max-w-7xl mx-auto">
-          <ScrollReveal>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-              <div className="lg:col-span-5 space-y-5">
-                <span className="text-xs font-black uppercase tracking-[0.2em] text-red-600">
-                  Desde el campo a su hogar
-                </span>
-                <h2 className="text-3xl sm:text-4xl font-black text-stone-900">
-                  Contactanos
-                </h2>
-                <p className="text-sm text-stone-600 leading-relaxed">
-                  Dejanos tu consulta por abastecimiento mayorista, compras particulares o pedidos especiales y nuestro equipo te responderá a la brevedad.
-                </p>
-
-                <div className="p-5 rounded-2xl bg-white border border-stone-200 shadow-2xs space-y-3 text-xs">
-                  <div className="flex items-start gap-3">
-                    <Clock className="w-5 h-5 text-red-600 flex-shrink-0" />
-                    <div>
-                      <span className="font-black text-stone-900 block">Horarios de Atención</span>
-                      <span className="text-stone-600 block">Lun - Sáb: 9:00 a 18:30 hs </span>
-                      <span className="text-stone-600 block">Sab: 9:00 a 13:30 hs</span>
-                      <span className="text-stone-600 block">Mercado Norte, local 12</span>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 pt-2 border-t border-stone-100">
-                    <Wallet className="w-5 h-5 text-sky-600 flex-shrink-0" />
-                    <div>
-                      <span className="font-black text-stone-900 block">Pagos y Envíos</span>
-                      <span className="text-stone-600 block">
-                        Mercado Pago (Alias: <strong>{MP_ALIAS}</strong>) y coordinación por WhatsApp.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-lg border border-stone-200">
-                <form onSubmit={handleContactSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-extrabold text-stone-700 block mb-1">
-                        Nombre Completo *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={contactForm.fullName}
-                        onChange={(e) =>
-                          setContactForm({ ...contactForm, fullName: e.target.value })
-                        }
-                        placeholder="Nombre y Apellido"
-                        className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-extrabold text-stone-700 block mb-1">
-                        Tel / WhatsApp *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={contactForm.phone}
-                        onChange={(e) =>
-                          setContactForm({ ...contactForm, phone: e.target.value })
-                        }
-                        placeholder="+54 9 351 000 0000"
-                        className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs font-extrabold text-stone-700 block mb-1">
-                        Email
-                      </label>
-                      <input
-                        type="email"
-                        value={contactForm.email}
-                        onChange={(e) =>
-                          setContactForm({ ...contactForm, email: e.target.value })
-                        }
-                        placeholder="ejemplo@gmail.com"
-                        className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs font-extrabold text-stone-700 block mb-1">
-                        Ciudad / Provincia
-                      </label>
-                      <input
-                        type="text"
-                        value={contactForm.city}
-                        onChange={(e) =>
-                          setContactForm({ ...contactForm, city: e.target.value })
-                        }
-                        placeholder="Ej. Córdoba Capital"
-                        className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-extrabold text-stone-700 block mb-1">
-                      Mensaje *
-                    </label>
-                    <textarea
-                      rows={3}
-                      required
-                      value={contactForm.message}
-                      onChange={(e) =>
-                        setContactForm({ ...contactForm, message: e.target.value })
-                      }
-                      placeholder="Dejá aquí tu consulta o pedido mayorista..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-sm focus:outline-none focus:border-red-600"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={sendingContact}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>{sendingContact ? 'Enviando...' : 'Enviar Consulta'}</span>
-                  </button>
-                </form>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
+      <Contacto onSubmitContact={handleContactSubmit} />
 
       {/* SECCIÓN 7: FOOTER COMPLETO */}
       <footer className="bg-stone-950 text-stone-400 pt-14 pb-8 px-4 sm:px-6 border-t border-stone-800">
@@ -2929,7 +1878,7 @@ function LandingHomeView({
               <CabanaLogo compact />
             </div>
             <p className="text-xs leading-relaxed text-stone-300">
-              Vendemos la mejor carne. Calidad de exportación. Ventas mayoristas y minoristas.
+              Vendemos la mejor carne. Calidad de exportación directa de cabaña.
             </p>
           </div>
 
@@ -2937,9 +1886,6 @@ function LandingHomeView({
             <h4 className="text-white font-black uppercase tracking-wider">Horarios</h4>
             <p>Lun - Sáb: 9 a 13:30 hs / 17:30 a 21 hs</p>
             <p>Dom: 9 a 13:30 hs</p>
-            <p className="pt-1 text-stone-300">
-              Alias MP: <strong className="text-white">{MP_ALIAS}</strong>
-            </p>
           </div>
 
           <div className="space-y-2 text-xs">
@@ -2956,8 +1902,8 @@ function LandingHomeView({
                 </a>
               </li>
               <li>
-                <a href="#ventas-mayor" className="hover:text-white transition-colors">
-                  Venta por mayor
+                <a href="#abastecimiento" className="hover:text-white transition-colors">
+                  Abastecimiento
                 </a>
               </li>
               <li>
@@ -3022,19 +1968,6 @@ export default function App() {
   const [fbUser, setFbUser] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Todas');
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const savedSession = localStorage.getItem('cabana_san_ignacio_session');
-      return savedSession ? JSON.parse(savedSession) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [authModalState, setAuthModalState] = useState({
-    isOpen: false,
-    mode: 'login',
-    accountType: 'consumidor'
-  });
   const [cartItems, setCartItems] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
@@ -3082,71 +2015,11 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  const isLoggedIn = Boolean(currentUser);
-  const isWholesale = currentUser?.accountType === 'mayorista';
-
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage(null);
     }, 3400);
-  };
-
-  const handleAuthSuccess = async (user, isNewRegistration) => {
-    setCurrentUser(user);
-    try {
-      localStorage.setItem('cabana_san_ignacio_session', JSON.stringify(user));
-    } catch {
-      // Ignorar si localStorage no está disponible
-    }
-
-    if (fbUser) {
-      try {
-        const userDocId = user.email.replace(/[^a-zA-Z0-9]/g, '_');
-        await setDoc(
-          doc(db, 'artifacts', appId, 'public', 'data', 'usuarios', userDocId),
-          {
-            name: user.name,
-            email: user.email,
-            accountType: user.accountType,
-            businessName: user.businessName || '',
-            isNewRegistration: Boolean(isNewRegistration),
-            updatedAtMs: Date.now()
-          },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error('Error guardando usuario en Firestore:', err);
-      }
-    }
-
-    if (user.accountType === 'mayorista') {
-      showToast(
-        `¡Bienvenido ${user.name}! Lista de Precios Mayoristas activada y guardada.`
-      );
-    } else {
-      showToast(
-        isNewRegistration
-          ? `¡Bienvenido ${user.name}! Cuenta registrada y Ofertas del Día desbloqueadas.`
-          : `¡Hola ${user.name}! Ofertas del Día para Consumidor Final activadas.`
-      );
-    }
-  };
-
-  const handleLogout = () => {
-    setCurrentUser(null);
-    try {
-      localStorage.removeItem('cabana_san_ignacio_session');
-    } catch {
-      // Ignorar
-    }
-    if (
-      selectedCategory === 'Ofertas del Día' ||
-      selectedCategory === 'Precios Mayoristas'
-    ) {
-      setSelectedCategory('Todas');
-    }
-    showToast('Sesión cerrada correctamente.');
   };
 
   const handleRecordOrderInDB = async (orderSnapshot) => {
@@ -3157,7 +2030,7 @@ export default function App() {
         customerName: orderSnapshot.customerName,
         customerEmail: orderSnapshot.customerEmail,
         businessName: orderSnapshot.businessName,
-        isWholesale: orderSnapshot.isWholesale,
+        isWholesale: true,
         wantsShipping: orderSnapshot.wantsShipping,
         items: orderSnapshot.items.map((i) => ({
           id: i.id,
@@ -3167,7 +2040,7 @@ export default function App() {
           unitPrice: i.unitPrice
         })),
         total: orderSnapshot.total,
-        status: 'pendiente_comprobante',
+        status: 'pendiente',
         createdAtMs: Date.now()
       });
     } catch (err) {
@@ -3184,7 +2057,7 @@ export default function App() {
           orderNumber: orderSnapshot.orderNumber || 'WEB',
           customerName: orderSnapshot.customerName || 'Cliente Web',
           businessName: orderSnapshot.businessName || '',
-          isWholesale: Boolean(orderSnapshot.isWholesale),
+          isWholesale: true,
           wantsShipping: Boolean(orderSnapshot.wantsShipping),
           total: orderSnapshot.total || 0,
           sentAtMs: Date.now()
@@ -3272,13 +2145,11 @@ export default function App() {
   });
 
   const dailyOfferProducts = filteredProducts.filter((p) => p.isDailyOffer);
-  const exclusiveCategoryTitle = isWholesale
-    ? 'Precios Mayoristas'
-    : 'Ofertas del Día';
+  const exclusiveCategoryTitle = 'Precios Mayoristas';
 
   const filterChips = [
     'Todas',
-    ...(isLoggedIn ? [exclusiveCategoryTitle] : []),
+    exclusiveCategoryTitle,
     ...CATEGORIES_META.map((c) => c.title)
   ];
 
@@ -3287,15 +2158,6 @@ export default function App() {
       {activeView === 'home' ? (
         <LandingHomeView
           onEnterStore={handleEnterStore}
-          onOpenAuth={(accountType) =>
-            setAuthModalState({
-              isOpen: true,
-              mode: 'login',
-              accountType
-            })
-          }
-          currentUser={currentUser}
-          onLogout={handleLogout}
           onOpenAdmin={() => setIsAdminModalOpen(true)}
           fbUser={fbUser}
           showToast={showToast}
@@ -3308,7 +2170,7 @@ export default function App() {
               <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-red-500" />
-                  <span>Envíos refrigerados en el día • Alias MP: {MP_ALIAS}</span>
+                  <span>Envíos refrigerados a presupuestar • Pedidos directos por WhatsApp</span>
                 </span>
 
                 <div className="flex items-center gap-4">
@@ -3382,68 +2244,10 @@ export default function App() {
               </div>
 
               <div className="order-2 md:order-3 flex items-center gap-2">
-                {isLoggedIn ? (
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`px-3 py-1.5 rounded-full text-xs font-extrabold flex items-center gap-1.5 ${
-                        isWholesale
-                          ? 'bg-sky-100 text-sky-950 border border-sky-300'
-                          : 'bg-red-50 text-red-900 border border-red-200'
-                      }`}
-                    >
-                      {isWholesale ? (
-                        <Store className="w-3.5 h-3.5 text-sky-700" />
-                      ) : (
-                        <User className="w-3.5 h-3.5 text-red-600" />
-                      )}
-                      <span className="max-w-[110px] truncate">{currentUser.name}</span>
-                      <span className="text-[10px] px-1.5 py-0.2 bg-white rounded-full">
-                        {isWholesale ? 'Mayorista' : 'Minorista'}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      title="Cerrar sesión"
-                      className="p-2 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 transition-colors"
-                    >
-                      <LogOut className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAuthModalState({
-                          isOpen: true,
-                          mode: 'login',
-                          accountType: 'consumidor'
-                        })
-                      }
-                      className="px-3 sm:px-3.5 py-2 rounded-full bg-stone-900 hover:bg-red-600 text-white text-xs font-extrabold transition-colors flex items-center gap-1.5"
-                    >
-                      <User className="w-3.5 h-3.5" />
-                      <span>Acceso Minorista</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAuthModalState({
-                          isOpen: true,
-                          mode: 'login',
-                          accountType: 'mayorista'
-                        })
-                      }
-                      className="px-3 sm:px-3.5 py-2 rounded-full bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold transition-colors flex items-center gap-1.5"
-                    >
-                      <Store className="w-3.5 h-3.5" />
-                      <span>Acceso Mayorista</span>
-                    </button>
-                  </div>
-                )}
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-100 text-sky-950 border border-sky-300 text-xs font-extrabold">
+                  <Store className="w-3.5 h-3.5 text-sky-700" />
+                  <span>Lista Mayorista</span>
+                </div>
 
                 <button
                   type="button"
@@ -3484,7 +2288,7 @@ export default function App() {
             </div>
           </header>
 
-          {/* HERO PRINCIPAL Y BANNER DE CATEGORÍA EXCLUSIVA / OFERTAS */}
+          {/* HERO PRINCIPAL Y BANNER DE LISTA MAYORISTA ACTIVA */}
           <main id="top" className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
             <div className="rounded-3xl bg-gradient-to-r from-stone-950 via-stone-900 to-red-950 text-white p-6 sm:p-10 shadow-xl relative overflow-hidden mb-6">
               <div className="max-w-2xl relative z-10 space-y-3">
@@ -3496,119 +2300,32 @@ export default function App() {
                   Del campo argentino directo a tu parrilla y cocina
                 </h1>
                 <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
-                  Explorá nuestras galerías de fotos por categoría, armá tu pedido con precios diferenciados para <strong>Consumidor Final</strong> o <strong>Mayorista</strong>, aboná por Mercado Pago y enviá tu comprobante por WhatsApp.
+                  Explorá nuestras galerías de fotos por categoría, escribí los <strong>kg exactos</strong> que necesitás en cada corte y enviá tu pedido directamente por WhatsApp.
                 </p>
               </div>
             </div>
 
-            {!isLoggedIn ? (
-              <div className="rounded-3xl bg-gradient-to-r from-amber-50 via-red-50 to-sky-50 border-2 border-red-200 p-5 sm:p-6 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
-                <div className="flex items-start gap-3.5">
-                  <div className="p-3 rounded-2xl bg-red-600 text-white shadow-sm flex-shrink-0">
-                    <Tag className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base sm:text-lg font-black text-stone-900">
-                        ¿Querés ver las Ofertas del Día? ¡Registrate gratis!
-                      </h2>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 text-sky-900">
-                        Si sos mayorista tendrás otros precios especiales
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-stone-700 mt-1">
-                      Ingresá como <strong>Consumidor Final</strong> para desbloquear la categoría exclusiva de <strong>Ofertas del Día</strong>, o ingresá como <strong>Mayorista</strong> para acceder a precios por caja y volumen.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 w-full md:w-auto">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAuthModalState({
-                        isOpen: true,
-                        mode: 'register',
-                        accountType: 'consumidor'
-                      })
-                    }
-                    className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm transition-all"
-                  >
-                    Registrarme (Ofertas)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAuthModalState({
-                        isOpen: true,
-                        mode: 'login',
-                        accountType: 'mayorista'
-                      })
-                    }
-                    className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold shadow-sm transition-all"
-                  >
-                    Soy Mayorista
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div
-                className={`rounded-2xl p-4 mb-6 border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isWholesale
-                    ? 'bg-sky-50 border-sky-200 text-sky-950'
-                    : 'bg-red-50 border-red-200 text-red-950'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
-                  <Sparkles
-                    className={`w-5 h-5 flex-shrink-0 ${
-                      isWholesale ? 'text-sky-700' : 'text-red-600'
-                    }`}
-                  />
-                  <span>
-                    {isWholesale
-                      ? 'Categoría Exclusiva Mayorista Activa: estás viendo tarifas mayoristas por corte y podés escribir los kg exactos que necesitás.'
-                      : 'Categoría Exclusiva Desbloqueada: estás viendo las Ofertas del Día. Recordá que si sos mayorista tendrás otros precios especiales.'}
-                  </span>
-                </div>
-                {!isWholesale && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAuthModalState({
-                        isOpen: true,
-                        mode: 'login',
-                        accountType: 'mayorista'
-                      })
-                    }
-                    className="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold self-start sm:self-auto whitespace-nowrap"
-                  >
-                    Cambiar a Mayorista
-                  </button>
-                )}
-              </div>
-            )}
+            <div className="rounded-2xl p-4 mb-6 border bg-sky-50 border-sky-200 text-sky-950 flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+              <Sparkles className="w-5 h-5 flex-shrink-0 text-sky-700" />
+              <span>
+                Lista Mayorista Activa: estás viendo tarifas mayoristas por corte y podés escribir los kg exactos que necesitás en cada producto.
+              </span>
+            </div>
 
             {/* FILAS DE CARRUSELES POR CATEGORÍA */}
-            {isLoggedIn &&
-              (selectedCategory === 'Todas' ||
-                selectedCategory === exclusiveCategoryTitle) && (
-                <CategoryCarouselRow
-                  title={exclusiveCategoryTitle}
-                  subtitle={
-                    isWholesale
-                      ? 'Precios mayoristas vigentes hoy en Cabaña San Ignacio • Ingresá los kg que necesitás en cada corte'
-                      : 'Descuentos exclusivos para clientes registrados • Si sos mayorista tendrás otros precios'
-                  }
-                  products={dailyOfferProducts}
-                  currentUser={currentUser}
-                  favorites={favorites}
-                  onToggleFavorite={handleToggleFavorite}
-                  onAddToCart={handleAddToCart}
-                  onOpenGallery={handleOpenGallery}
-                  accentBadge={isWholesale ? 'Precios Mayoristas' : 'Exclusivo Registrados'}
-                />
-              )}
+            {(selectedCategory === 'Todas' ||
+              selectedCategory === exclusiveCategoryTitle) && (
+              <CategoryCarouselRow
+                title={exclusiveCategoryTitle}
+                subtitle="Precios mayoristas vigentes hoy en Cabaña San Ignacio • Ingresá los kg que necesitás en cada corte"
+                products={dailyOfferProducts}
+                favorites={favorites}
+                onToggleFavorite={handleToggleFavorite}
+                onAddToCart={handleAddToCart}
+                onOpenGallery={handleOpenGallery}
+                accentBadge="Precios Mayoristas"
+              />
+            )}
 
             {CATEGORIES_META.filter(
               (cat) => selectedCategory === 'Todas' || selectedCategory === cat.title
@@ -3622,7 +2339,6 @@ export default function App() {
                   title={cat.title}
                   subtitle={cat.subtitle}
                   products={catProducts}
-                  currentUser={currentUser}
                   favorites={favorites}
                   onToggleFavorite={handleToggleFavorite}
                   onAddToCart={handleAddToCart}
@@ -3660,7 +2376,7 @@ export default function App() {
                     Cabaña San Ignacio • Carnes Vacunas Seleccionadas
                   </p>
                   <p>
-                    Pagos por Mercado Pago (Alias: <strong className="text-white">{MP_ALIAS}</strong>) y coordinación directa por WhatsApp.
+                    Pedidos y coordinación directa de envíos por WhatsApp.
                   </p>
                   <div className="flex items-center justify-center sm:justify-start gap-4 pt-1">
                     <a
@@ -3743,7 +2459,6 @@ export default function App() {
           product={galleryModalState.product}
           initialPhotoIndex={galleryModalState.initialPhotoIndex}
           initialWeight={galleryModalState.initialWeight}
-          currentUser={currentUser}
           onClose={() =>
             setGalleryModalState({
               isOpen: false,
@@ -3756,19 +2471,10 @@ export default function App() {
         />
       )}
 
-      <AuthModal
-        isOpen={authModalState.isOpen}
-        initialMode={authModalState.mode}
-        initialAccountType={authModalState.accountType}
-        onClose={() => setAuthModalState({ ...authModalState, isOpen: false })}
-        onAuthSuccess={handleAuthSuccess}
-      />
-
       <CartDrawer
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}
-        currentUser={currentUser}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onClearCart={() => setCartItems([])}
